@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Tracker</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Study Tracker">
+<meta name="theme-color" content="#f7f4ef">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f7f4ef; --surface:#fff; --surface2:#f0ede7;
+  --border:rgba(0,0,0,0.08); --border2:rgba(0,0,0,0.14);
+  --text:#1c1a17; --muted:#8a8479; --muted2:#ccc8be;
+  --dutch:#c97c3a; --dutch-d:#fdf0e3;
+  --excel:#7a9e6f; --excel-d:#eaf3e6;
+  --p1:#c97c3a; --p1d:#fdf0e3;
+  --p2:#7a9e6f; --p2d:#eaf3e6;
+  --p3:#7b8ec8; --p3d:#eceffe;
+  --e1:#7a9e6f; --e1d:#eaf3e6;
+  --e2:#7b8ec8; --e2d:#eceffe;
+  --e3:#c97c3a; --e3d:#fdf0e3;
+  --e4:#b07ec8; --e4d:#f3ecfe;
+  --pbi:#e8a838; --pbi-d:#fef6e4;
+  --b1:#e8a838; --b1d:#fef6e4;
+  --b2:#d4703a; --b2d:#fdeee6;
+  --b3:#7b8ec8; --b3d:#eceffe;
+  --b4:#7a9e6f; --b4d:#eaf3e6;
+  --b5:#b07ec8; --b5d:#f3ecfe;
+  --b6:#c97c3a; --b6d:#fdf0e3;
+  --b7:#6aada8; --b7d:#e4f5f4;
+  --b8:#8a8479; --b8d:#f1efe8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;line-height:1.6;}
+.page{max-width:900px;margin:0 auto;padding:56px 24px 100px;}
+
+/* ── views ── */
+.view{display:none;} .view.active{display:block;}
+
+/* ── back button ── */
+.back-btn{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);background:none;border:1px solid var(--border2);border-radius:8px;padding:7px 14px;cursor:pointer;font-family:inherit;transition:all .2s;margin-bottom:36px;}
+.back-btn:hover{color:var(--text);background:var(--surface2);}
+
+/* ── hero ── */
+.hero{margin-bottom:48px;animation:fadeUp .5s ease both;}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(32px,5vw,50px);font-weight:600;line-height:1.1;margin-bottom:12px;}
+.hero h1 span{color:var(--dutch);}
+.hero-sub{font-size:14px;color:var(--muted);}
+
+/* ── overall stats ── */
+.overall-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:36px;animation:fadeUp .5s .08s ease both;}
+.ov-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px 16px;position:relative;overflow:hidden;}
+.ov-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0;}
+.ov-card.all::before{background:linear-gradient(90deg,var(--dutch),var(--excel));}
+.ov-card.dutch-card::before{background:var(--dutch);}
+.ov-card.excel-card::before{background:var(--excel);}
+.ov-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.ov-pct{font-family:'Playfair Display',serif;font-size:32px;font-weight:600;line-height:1;margin-bottom:5px;}
+.ov-card.all .ov-pct{color:var(--text);}
+.ov-card.dutch-card .ov-pct{color:var(--dutch);}
+.ov-card.excel-card .ov-pct{color:var(--excel);}
+.ov-count{font-size:12px;color:var(--muted);margin-bottom:10px;}
+.mini-bar{height:3px;background:var(--muted2);border-radius:2px;overflow:hidden;}
+.mini-bar-fill{height:100%;border-radius:2px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+.ov-card.all .mini-bar-fill{background:linear-gradient(90deg,var(--dutch),var(--excel));}
+.ov-card.dutch-card .mini-bar-fill{background:var(--dutch);}
+.ov-card.excel-card .mini-bar-fill{background:var(--excel);}
+
+/* ── weekly block ── */
+.week-block{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:36px;overflow:hidden;animation:fadeUp .5s .14s ease both;}
+.week-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap;}
+.week-nav{display:flex;align-items:center;gap:8px;}
+.nav-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--border2);background:none;cursor:pointer;font-size:15px;color:var(--muted);display:flex;align-items:center;justify-content:center;transition:all .15s;font-family:inherit;line-height:1;}
+.nav-btn:hover:not(:disabled){background:var(--surface2);color:var(--text);}
+.nav-btn:disabled{opacity:.25;cursor:default;}
+.week-label{font-size:13px;font-weight:500;color:var(--text);min-width:180px;text-align:center;}
+.today-btn{font-size:11px;font-family:inherit;color:var(--dutch);background:var(--dutch-d);border:none;border-radius:6px;padding:5px 12px;cursor:pointer;transition:opacity .15s;white-space:nowrap;}
+.today-btn:hover{opacity:.75;}
+.today-btn.hidden{visibility:hidden;pointer-events:none;}
+.week-summary{display:flex;align-items:center;justify-content:space-between;padding:10px 20px 12px;gap:8px;flex-wrap:wrap;}
+.week-tally{font-size:13px;color:var(--muted);}
+.week-tally strong{color:var(--text);font-weight:500;}
+.goal-badge{font-size:11px;font-weight:500;padding:3px 11px;border-radius:12px;}
+.goal-badge.met{background:var(--excel-d);color:var(--excel);}
+.goal-badge.unmet{background:var(--surface2);color:var(--muted);}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--border);}
+.day-col{display:flex;flex-direction:column;align-items:center;padding:13px 4px 11px;border-right:1px solid var(--border);}
+.day-col:last-child{border-right:none;}
+.day-name{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.day-pip{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--border2);background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--muted);transition:all .2s;margin-bottom:6px;}
+.day-pip.done{background:var(--dutch-d);border-color:var(--dutch);color:var(--dutch);}
+.day-pip.partial{background:var(--surface2);border-color:var(--dutch);color:var(--dutch);}
+.day-pip.today-ring{box-shadow:0 0 0 2px var(--dutch);}
+.day-date{font-size:10px;color:var(--muted2);white-space:nowrap;}
+.day-date.is-today{color:var(--dutch);font-weight:500;}
+
+/* ── subject cards ── */
+.subject-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;animation:fadeUp .5s .2s ease both;}
+.subject-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:28px 26px 24px;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .15s;position:relative;overflow:hidden;}
+.subject-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;border-radius:18px 18px 0 0;}
+.subject-card.dutch::before{background:var(--dutch);}
+.subject-card.excel::before{background:var(--excel);}
+.subject-card.pbi::before{background:var(--pbi);}
+.subject-card:hover{border-color:var(--border2);box-shadow:0 4px 20px rgba(0,0,0,0.07);transform:translateY(-2px);}
+.card-icon{font-size:28px;margin-bottom:14px;display:block;}
+.card-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:600;margin-bottom:4px;}
+.subject-card.dutch .card-title{color:var(--dutch);}
+.subject-card.excel .card-title{color:var(--excel);}
+.subject-card.pbi .card-title{color:var(--pbi);}
+.card-sub{font-size:13px;color:var(--muted);margin-bottom:18px;}
+.card-progress-wrap{display:flex;align-items:center;gap:12px;}
+.card-bar-outer{flex:1;height:4px;background:var(--muted2);border-radius:2px;overflow:hidden;}
+.card-bar-fill{height:100%;border-radius:2px;transition:width .5s ease;}
+.subject-card.dutch .card-bar-fill{background:var(--dutch);}
+.subject-card.excel .card-bar-fill{background:var(--excel);}
+.subject-card.pbi .card-bar-fill{background:var(--pbi);}
+.card-pct{font-size:13px;font-weight:500;}
+.subject-card.dutch .card-pct{color:var(--dutch);}
+.subject-card.excel .card-pct{color:var(--excel);}
+.subject-card.pbi .card-pct{color:var(--pbi);}
+.card-arrow{position:absolute;bottom:24px;right:24px;font-size:18px;color:var(--muted2);}
+
+/* ── tracker inner stats ── */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:32px;animation:fadeUp .5s ease both;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px 16px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0;}
+.stat-card.c1::before{background:var(--p1);}
+.stat-card.c2::before{background:var(--p2);}
+.stat-card.c3::before{background:var(--p3);}
+.stat-card.e1::before{background:var(--e1);}
+.stat-card.e2::before{background:var(--e2);}
+.stat-card.e3::before{background:var(--e3);}
+.stat-card.e4::before{background:var(--e4);}
+.stat-card.b1::before{background:var(--b1);}
+.stat-card.b2::before{background:var(--b2);}
+.stat-card.b3::before{background:var(--b3);}
+.stat-card.b4::before{background:var(--b4);}
+.stat-card.b5::before{background:var(--b5);}
+.stat-card.b6::before{background:var(--b6);}
+.stat-card.b7::before{background:var(--b7);}
+.stat-card.b8::before{background:var(--b8);}
+.stat-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.stat-pct{font-family:'Playfair Display',serif;font-size:32px;font-weight:600;line-height:1;margin-bottom:5px;}
+.stat-card.c1 .stat-pct{color:var(--p1);}
+.stat-card.c2 .stat-pct{color:var(--p2);}
+.stat-card.c3 .stat-pct{color:var(--p3);}
+.stat-card.e1 .stat-pct{color:var(--e1);}
+.stat-card.e2 .stat-pct{color:var(--e2);}
+.stat-card.e3 .stat-pct{color:var(--e3);}
+.stat-card.e4 .stat-pct{color:var(--e4);}
+.stat-card.b1 .stat-pct{color:var(--b1);}
+.stat-card.b2 .stat-pct{color:var(--b2);}
+.stat-card.b3 .stat-pct{color:var(--b3);}
+.stat-card.b4 .stat-pct{color:var(--b4);}
+.stat-card.b5 .stat-pct{color:var(--b5);}
+.stat-card.b6 .stat-pct{color:var(--b6);}
+.stat-card.b7 .stat-pct{color:var(--b7);}
+.stat-card.b8 .stat-pct{color:var(--b8);}
+.stat-count{font-size:12px;color:var(--muted);margin-bottom:10px;}
+.stat-card.c1 .mini-bar-fill{background:var(--p1);}
+.stat-card.c2 .mini-bar-fill{background:var(--p2);}
+.stat-card.c3 .mini-bar-fill{background:var(--p3);}
+.stat-card.e1 .mini-bar-fill{background:var(--e1);}
+.stat-card.e2 .mini-bar-fill{background:var(--e2);}
+.stat-card.e3 .mini-bar-fill{background:var(--e3);}
+.stat-card.e4 .mini-bar-fill{background:var(--e4);}
+.stat-card.b1 .mini-bar-fill{background:var(--b1);}
+.stat-card.b2 .mini-bar-fill{background:var(--b2);}
+.stat-card.b3 .mini-bar-fill{background:var(--b3);}
+.stat-card.b4 .mini-bar-fill{background:var(--b4);}
+.stat-card.b5 .mini-bar-fill{background:var(--b5);}
+.stat-card.b6 .mini-bar-fill{background:var(--b6);}
+.stat-card.b7 .mini-bar-fill{background:var(--b7);}
+.stat-card.b8 .mini-bar-fill{background:var(--b8);}
+
+/* ── tracker parts ── */
+.parts{display:flex;flex-direction:column;gap:14px;}
+.part-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:border-color .2s,box-shadow .2s;}
+.part-wrap:hover{border-color:var(--border2);box-shadow:0 2px 12px rgba(0,0,0,0.05);}
+.part-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;cursor:pointer;user-select:none;gap:14px;}
+.part-head:hover{background:var(--bg);}
+.part-head-left{display:flex;align-items:center;gap:12px;}
+.part-num{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:15px;font-weight:600;flex-shrink:0;}
+.part-name{font-size:14px;font-weight:500;color:var(--text);}
+.part-desc{font-size:11px;color:var(--muted);margin-top:1px;}
+.part-head-right{display:flex;align-items:center;gap:14px;flex-shrink:0;}
+.part-badge{font-size:12px;font-weight:500;padding:3px 11px;border-radius:20px;}
+.chevron{color:var(--muted);font-size:10px;transition:transform .25s;line-height:1;}
+.chevron.open{transform:rotate(180deg);}
+.part-prog-bar{height:2px;background:var(--muted2);overflow:hidden;}
+.part-prog-fill{height:100%;transition:width .5s cubic-bezier(.4,0,.2,1);}
+.lesson-list{display:none;border-top:1px solid var(--border);}
+.lesson-list.open{display:block;}
+.lesson-item{display:flex;align-items:center;gap:12px;padding:10px 22px;border-bottom:1px solid var(--border);transition:background .15s;cursor:pointer;}
+.lesson-item:last-child{border-bottom:none;}
+.lesson-item:hover{background:var(--bg);}
+.custom-cb{width:17px;height:17px;border-radius:5px;border:1.5px solid var(--muted2);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.custom-cb.checked{border-color:transparent;}
+.lesson-num{font-size:11px;color:var(--muted2);min-width:20px;flex-shrink:0;font-variant-numeric:tabular-nums;}
+.lesson-name{font-size:13px;color:var(--text);flex:1;}
+.lesson-item.done .lesson-name{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted2);}
+.chk-svg{display:none;width:9px;height:7px;}
+.custom-cb.checked .chk-svg{display:block;}
+
+/* colour bindings per tracker */
+.dutch-tracker .c1 .part-num,.dutch-tracker [data-part="0"] .part-num{background:var(--p1d);color:var(--p1);}
+.dutch-tracker .c2 .part-num,.dutch-tracker [data-part="1"] .part-num{background:var(--p2d);color:var(--p2);}
+.dutch-tracker .c3 .part-num,.dutch-tracker [data-part="2"] .part-num{background:var(--p3d);color:var(--p3);}
+.dutch-tracker [data-part="0"] .part-badge{background:var(--p1d);color:var(--p1);}
+.dutch-tracker [data-part="1"] .part-badge{background:var(--p2d);color:var(--p2);}
+.dutch-tracker [data-part="2"] .part-badge{background:var(--p3d);color:var(--p3);}
+.dutch-tracker [data-part="0"] .part-prog-fill{background:var(--p1);}
+.dutch-tracker [data-part="1"] .part-prog-fill{background:var(--p2);}
+.dutch-tracker [data-part="2"] .part-prog-fill{background:var(--p3);}
+.dutch-tracker [data-part="0"] .custom-cb.checked{background:var(--p1);}
+.dutch-tracker [data-part="1"] .custom-cb.checked{background:var(--p2);}
+.dutch-tracker [data-part="2"] .custom-cb.checked{background:var(--p3);}
+
+.excel-tracker [data-part="0"] .part-num{background:var(--e1d);color:var(--e1);}
+.excel-tracker [data-part="1"] .part-num{background:var(--e2d);color:var(--e2);}
+.excel-tracker [data-part="2"] .part-num{background:var(--e3d);color:var(--e3);}
+.excel-tracker [data-part="3"] .part-num{background:var(--e4d);color:var(--e4);}
+.excel-tracker [data-part="0"] .part-badge{background:var(--e1d);color:var(--e1);}
+.excel-tracker [data-part="1"] .part-badge{background:var(--e2d);color:var(--e2);}
+.excel-tracker [data-part="2"] .part-badge{background:var(--e3d);color:var(--e3);}
+.excel-tracker [data-part="3"] .part-badge{background:var(--e4d);color:var(--e4);}
+.excel-tracker [data-part="0"] .part-prog-fill{background:var(--e1);}
+.excel-tracker [data-part="1"] .part-prog-fill{background:var(--e2);}
+.excel-tracker [data-part="2"] .part-prog-fill{background:var(--e3);}
+.excel-tracker [data-part="3"] .part-prog-fill{background:var(--e4);}
+.excel-tracker [data-part="0"] .custom-cb.checked{background:var(--e1);}
+.excel-tracker [data-part="1"] .custom-cb.checked{background:var(--e2);}
+.excel-tracker [data-part="2"] .custom-cb.checked{background:var(--e3);}
+.excel-tracker [data-part="3"] .custom-cb.checked{background:var(--e4);}
+
+.pbi-tracker [data-part="0"] .part-num{background:var(--b1d);color:var(--b1);}
+.pbi-tracker [data-part="1"] .part-num{background:var(--b2d);color:var(--b2);}
+.pbi-tracker [data-part="2"] .part-num{background:var(--b3d);color:var(--b3);}
+.pbi-tracker [data-part="3"] .part-num{background:var(--b4d);color:var(--b4);}
+.pbi-tracker [data-part="4"] .part-num{background:var(--b5d);color:var(--b5);}
+.pbi-tracker [data-part="5"] .part-num{background:var(--b6d);color:var(--b6);}
+.pbi-tracker [data-part="6"] .part-num{background:var(--b7d);color:var(--b7);}
+.pbi-tracker [data-part="7"] .part-num{background:var(--b8d);color:var(--b8);}
+.pbi-tracker [data-part="0"] .part-badge{background:var(--b1d);color:var(--b1);}
+.pbi-tracker [data-part="1"] .part-badge{background:var(--b2d);color:var(--b2);}
+.pbi-tracker [data-part="2"] .part-badge{background:var(--b3d);color:var(--b3);}
+.pbi-tracker [data-part="3"] .part-badge{background:var(--b4d);color:var(--b4);}
+.pbi-tracker [data-part="4"] .part-badge{background:var(--b5d);color:var(--b5);}
+.pbi-tracker [data-part="5"] .part-badge{background:var(--b6d);color:var(--b6);}
+.pbi-tracker [data-part="6"] .part-badge{background:var(--b7d);color:var(--b7);}
+.pbi-tracker [data-part="7"] .part-badge{background:var(--b8d);color:var(--b8);}
+.pbi-tracker [data-part="0"] .part-prog-fill{background:var(--b1);}
+.pbi-tracker [data-part="1"] .part-prog-fill{background:var(--b2);}
+.pbi-tracker [data-part="2"] .part-prog-fill{background:var(--b3);}
+.pbi-tracker [data-part="3"] .part-prog-fill{background:var(--b4);}
+.pbi-tracker [data-part="4"] .part-prog-fill{background:var(--b5);}
+.pbi-tracker [data-part="5"] .part-prog-fill{background:var(--b6);}
+.pbi-tracker [data-part="6"] .part-prog-fill{background:var(--b7);}
+.pbi-tracker [data-part="7"] .part-prog-fill{background:var(--b8);}
+.pbi-tracker [data-part="0"] .custom-cb.checked{background:var(--b1);}
+.pbi-tracker [data-part="1"] .custom-cb.checked{background:var(--b2);}
+.pbi-tracker [data-part="2"] .custom-cb.checked{background:var(--b3);}
+.pbi-tracker [data-part="3"] .custom-cb.checked{background:var(--b4);}
+.pbi-tracker [data-part="4"] .custom-cb.checked{background:var(--b5);}
+.pbi-tracker [data-part="5"] .custom-cb.checked{background:var(--b6);}
+.pbi-tracker [data-part="6"] .custom-cb.checked{background:var(--b7);}
+.pbi-tracker [data-part="7"] .custom-cb.checked{background:var(--b8);}
+
+/* stats 4-col for excel, 8-col for pbi */
+.stats-row.four{grid-template-columns:repeat(4,1fr);}
+.stats-row.eight{grid-template-columns:repeat(4,1fr);}
+/* subject grid 3 cols */
+.subject-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;animation:fadeUp .5s .2s ease both;}{margin-top:44px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.footer-note{font-size:12px;color:var(--muted);}
+.reset-btn{font-size:12px;font-family:'DM Sans',sans-serif;color:var(--muted);background:none;border:1px solid var(--border2);border-radius:8px;padding:7px 14px;cursor:pointer;transition:all .2s;}
+.reset-btn:hover{color:var(--text);border-color:var(--muted);background:var(--surface2);}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+@media(max-width:600px){
+  .overall-row,.subject-grid{grid-template-columns:1fr;}
+  .stats-row,.stats-row.four{grid-template-columns:repeat(2,1fr);}
+  .page{padding:36px 14px 80px;}
+  .day-pip{width:28px;height:28px;font-size:10px;}
+  .day-name{font-size:9px;}
+  .week-label{min-width:120px;font-size:12px;}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ════════════════ HOME ════════════════ -->
+<div class="view active" id="view-home">
+  <div class="hero">
+    <p class="eyebrow">Study Dashboard</p>
+    <h1>Your learning <span>progress</span></h1>
+    <p class="hero-sub">Any 5 days per week · 3 lessons per day · track every subject in one place</p>
+  </div>
+
+  <div class="overall-row" style="grid-template-columns:repeat(4,1fr)">
+    <div class="ov-card all">
+      <div class="ov-label">Overall</div>
+      <div class="ov-pct" id="home-overall-pct">0%</div>
+      <div class="ov-count" id="home-overall-count">0 of 0 lessons</div>
+      <div class="mini-bar"><div class="mini-bar-fill" id="home-overall-bar" style="width:0%"></div></div>
+    </div>
+    <div class="ov-card dutch-card">
+      <div class="ov-label">Dutch Grammar</div>
+      <div class="ov-pct" id="home-dutch-pct">0%</div>
+      <div class="ov-count" id="home-dutch-count">0 of 155 lessons</div>
+      <div class="mini-bar"><div class="mini-bar-fill" id="home-dutch-bar" style="width:0%"></div></div>
+    </div>
+    <div class="ov-card excel-card">
+      <div class="ov-label">Excel</div>
+      <div class="ov-pct" id="home-excel-pct">0%</div>
+      <div class="ov-count" id="home-excel-count">0 of 95 lessons</div>
+      <div class="mini-bar"><div class="mini-bar-fill" id="home-excel-bar" style="width:0%"></div></div>
+    </div>
+    <div class="ov-card" style="border-top:3px solid var(--pbi);">
+      <div class="ov-label">Power BI</div>
+      <div class="ov-pct" id="home-pbi-pct" style="color:var(--pbi)">0%</div>
+      <div class="ov-count" id="home-pbi-count">0 of 33 modules</div>
+      <div class="mini-bar"><div class="mini-bar-fill" id="home-pbi-bar" style="width:0%;background:var(--pbi)"></div></div>
+    </div>
+  </div>
+
+  <div class="week-block">
+    <div class="week-header">
+      <div class="week-nav">
+        <button class="nav-btn" id="prevBtn" onclick="shiftWeek(-1)">&#8592;</button>
+        <div class="week-label" id="weekLabel">This week</div>
+        <button class="nav-btn" id="nextBtn" onclick="shiftWeek(1)">&#8594;</button>
+      </div>
+      <button class="today-btn hidden" id="todayBtn" onclick="jumpToday()">&#8617; Back to today</button>
+    </div>
+    <div class="week-summary">
+      <div class="week-tally" id="weekTally"><strong>0</strong> lessons &middot; <strong>0</strong> active days</div>
+      <div class="goal-badge unmet" id="goalBadge">5 days to go</div>
+    </div>
+    <div class="week-grid" id="weekGrid"></div>
+  </div>
+
+  <div class="subject-grid">
+    <div class="subject-card dutch" onclick="goTo('dutch')">
+      <span class="card-icon">🇳🇱</span>
+      <div class="card-title">Dutch Grammar</div>
+      <div class="card-sub">3 parts · 155 lessons · beginner to advanced</div>
+      <div class="card-progress-wrap">
+        <div class="card-bar-outer"><div class="card-bar-fill" id="home-dutch-cardbar" style="width:0%"></div></div>
+        <div class="card-pct" id="home-dutch-cardpct">0%</div>
+      </div>
+      <div class="card-arrow">→</div>
+    </div>
+    <div class="subject-card excel" onclick="goTo('excel')">
+      <span class="card-icon">📊</span>
+      <div class="card-title">Excel</div>
+      <div class="card-sub">4 stages · 95 lessons · beginner to expert</div>
+      <div class="card-progress-wrap">
+        <div class="card-bar-outer"><div class="card-bar-fill" id="home-excel-cardbar" style="width:0%"></div></div>
+        <div class="card-pct" id="home-excel-cardpct">0%</div>
+      </div>
+      <div class="card-arrow">→</div>
+    </div>
+    <div class="subject-card pbi" onclick="goTo('pbi')">
+      <span class="card-icon">⚡</span>
+      <div class="card-title">Power BI</div>
+      <div class="card-sub">8 courses · 33 modules · data analyst certificate</div>
+      <div class="card-progress-wrap">
+        <div class="card-bar-outer"><div class="card-bar-fill" id="home-pbi-cardbar" style="width:0%"></div></div>
+        <div class="card-pct" id="home-pbi-cardpct">0%</div>
+      </div>
+      <div class="card-arrow">→</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ DUTCH ════════════════ -->
+<div class="view" id="view-dutch">
+  <button class="back-btn" onclick="goTo('home')">&#8592; Dashboard</button>
+  <div class="hero">
+    <p class="eyebrow">Language learning</p>
+    <h1>Dutch <span>Grammar</span></h1>
+    <p class="hero-sub">3 lessons · any 5 days per week · 3 parts · 155 lessons total</p>
+  </div>
+  <div class="stats-row" id="dutch-stats"></div>
+  <div class="parts dutch-tracker" id="dutch-parts"></div>
+  <div class="footer">
+    <span class="footer-note">Progress saves automatically in your browser.</span>
+    <button class="reset-btn" onclick="resetTracker('dutch')">Reset Dutch progress</button>
+  </div>
+</div>
+
+<!-- ════════════════ EXCEL ════════════════ -->
+<div class="view" id="view-excel">
+  <button class="back-btn" onclick="goTo('home')">&#8592; Dashboard</button>
+  <div class="hero">
+    <p class="eyebrow">Productivity skills</p>
+    <h1>Excel <span style="color:var(--excel)">Curriculum</span></h1>
+    <p class="hero-sub">3 lessons · any 5 days per week · 4 stages · 95 lessons total</p>
+  </div>
+  <div class="stats-row four" id="excel-stats"></div>
+  <div class="parts excel-tracker" id="excel-parts"></div>
+  <div class="footer">
+    <span class="footer-note">Progress saves automatically in your browser.</span>
+    <button class="reset-btn" onclick="resetTracker('excel')">Reset Excel progress</button>
+  </div>
+</div>
+
+<!-- ════════════════ POWER BI ════════════════ -->
+<div class="view" id="view-pbi">
+  <button class="back-btn" onclick="goTo('home')">&#8592; Dashboard</button>
+  <div class="hero">
+    <p class="eyebrow">Data analytics</p>
+    <h1>Power BI <span style="color:var(--pbi)">Certificate</span></h1>
+    <p class="hero-sub">3 lessons · any 5 days per week · 8 courses · 33 modules total</p>
+  </div>
+  <div class="stats-row eight" id="pbi-stats"></div>
+  <div class="parts pbi-tracker" id="pbi-parts"></div>
+  <div class="footer">
+    <span class="footer-note">Progress saves automatically in your browser.</span>
+    <button class="reset-btn" onclick="resetTracker('pbi')">Reset Power BI progress</button>
+  </div>
+</div>
+
+</div><!-- .page -->
+<script>
+/* ══ DATA ══════════════════════════════════════════════════ */
+const DUTCH = [
+  { label:"Grammar Part 1", desc:"Articles through past tense — 51 lessons", lessons:[
+    "The article","The noun","The personal pronoun","The verb","The main clause (word order)","The adverb","Inversion","Question words","Adjectives","Adjectives (2)","Numerals","Plural nouns","Prepositions","The diminutive","Ordinal numbers","Personal pronouns: things","Personal pronouns as object","Possessive adjectives","The demonstrative pronoun","Prepositions + position verbs","When (not) to use the article","Welk, elk, ieder","Indefinite pronouns/adverbs","Word order: time and place","Negation","Question words (hoe)","Comparative + superlative","Modal verbs","Modal verb: zullen","Verbs + infinitive","Separable verbs","Inseparable verbs","Reflexive verbs/pronouns","Reflexive verbs (by accident)","Imperative","Position verbs + te + infinitive","Verbs + te + infinitive","Verb + prepositions","Adjectives (substances)","Negation (2)","Verbs + om + te + infinitive","Aan + het + infinitive","Questions with prepositions","Plural nouns – irregular","Plural nouns – irregular (2)","Present perfect","Present perfect (2)","Present perfect (3)","Past tense","Past tense (2)","Take the exam"
+  ]},
+  { label:"Grammar Part 2", desc:"Future through special constructions — 52 lessons", lessons:[
+    "Future","Possession – 1","Possession – 2","Imperative – 1","Imperative – 2","Review test – Chapter 1","Conjunctions","Subclause + conjunctions: reason","Conjunctions: consequence","Conjunctions: contrast","Conjunctions: time","Conjunctions: condition","Conjunctions: of, dat","Question words","Starting with a subclause","Review test – Chapter 2","Indirect object","Ook","Adjectives (exceptions)","Adjectives (special cases)","Hoeven","Modal verb + van","Adverbs","Review test – Chapter 3","Past tense vs Present perfect","Irregular verbs","Past participle [en]","Past participle: no [ge-]","Hebben or Zijn – 1","Hebben or Zijn – 2","Review test – Chapter 4","Men / je / ze","Indefinite words","Indefinite pronouns","Verbs + prepositions","Dit + dat + deze + die","Relative pronoun","Relative subclause: preposition","Relative subclause: wat","Relative subclause: waar","Waar+preposition? Daar+preposition!","Review test – Chapter 5","Er = daar/hier","Er + preposition","Er + indefinite subject","Er + quantity","Wie/wat + er?","Review test – Chapter 6","Special constructions: past tense","Special constructions: present perfect","Review test – Chapter 7","Exam #dutchgrammar-2"
+  ]},
+  { label:"Grammar Part 3", desc:"Past perfect through derivations — 52 lessons", lessons:[
+    "Past Perfect","Hadden or waren?","Past perfect in subclause","Toen","Past tense vs past perfect","Double infinitives","Review test – Chapter 1","Hun + singular/plural?","Demonstrative pronouns","5 situations: no article","Review test – Chapter 2","Phrases with prepositions","Multiple verbs in the subclause","Present perfect: verbs + te","More: verbs + infinitive","Present: double infinitives","Future: double infinitives","Review test – Chapter 3","Active vs passive voice","Passive: different tenses","Zijn + past participle","Passive: er without subject","Passive: er with subject","Passive: modal verbs","Passive voice + door","Review test – Chapter 4","Adjective: -baar/lijk/zaam","Verb: ver + adjective + en","Present participle","Present participle as adjective","Past participle as adjective","Review test – Chapter 5","Zouden: introduction","Zouden 1: polite question","Zouden 2: wish/desire","Zouden 3: advice","Zouden 4: imaginary situation","Zouden 5: probability","Zouden 6: uncertain information","Zouden 7: initial plan","Zouden: review","Wou (wouden)","Review test – Chapter 6","Compound nouns – 1","Compound nouns – 2","Derivations – 1","Derivations – 2","Review test – Chapter 7","Past perfect: soft/polite","Past perfect: imaginary situation","Past perfect: regret","Exam"
+  ]}
+];
+
+const EXCEL = [
+  { label:"Stage 1 — Beginner", desc:"Interface, data entry, basic formulas & sorting — 26 lessons", lessons:[
+    "Understand the Excel window","Navigate with keyboard shortcuts","Select ranges efficiently","Freeze rows and columns","Manage worksheets","Workbook vs worksheet",
+    "Enter numbers, text, and dates correctly","Format cells","Use AutoFill","Adjust column width and row height","Merge cells (and when NOT to)","Apply borders and cell colors","Use Find & Replace",
+    "Understand how formulas work","SUM","AVERAGE","COUNT and COUNTA","MIN and MAX","Absolute vs relative references","Simple arithmetic operators",
+    "Sort a column A–Z or Z–A","Sort by multiple columns","Apply AutoFilter","Filter by value, color, or condition","Clear and remove filters","Custom sort order"
+  ]},
+  { label:"Stage 2 — Intermediate", desc:"IF logic, lookups, pivot tables & conditional formatting — 23 lessons", lessons:[
+    "Basic IF","Nested IF","AND and OR","IFERROR","IFS (modern Excel)","SWITCH",
+    "VLOOKUP basics","VLOOKUP common errors","XLOOKUP (modern replacement)","HLOOKUP","INDEX and MATCH","MATCH alone",
+    "Create a basic pivot table","Drag fields to areas","Change value calculation","Group dates by month or year","Sort and filter inside a pivot","Refresh when data changes","Format as a table first",
+    "Highlight cells by value","Top/bottom rules","Data bars and color scales","Icon sets","Custom formula-based rules","Manage and delete rules"
+  ]},
+  { label:"Stage 3 — Advanced", desc:"Advanced formulas, dynamic arrays, charts & Power Query — 27 lessons", lessons:[
+    "SUMIF and SUMIFS","COUNTIF and COUNTIFS","AVERAGEIF and AVERAGEIFS","TEXT formulas","Date formulas","TEXTJOIN","Nested formula logic",
+    "Understand spill behavior","FILTER","SORT and SORTBY","UNIQUE","SEQUENCE","Combine dynamic array formulas",
+    "Choose the right chart type","Create and format a chart","Add dynamic chart titles","Combo charts","Sparklines","Build a simple dashboard","Slicers",
+    "Open Power Query","Remove and reorder columns","Filter rows in Power Query","Change data types","Split columns","Merge and append queries","Refresh and load"
+  ]},
+  { label:"Stage 4 — Expert", desc:"Macros, advanced pivots, data validation & real projects — 24 lessons", lessons:[
+    "Record a macro","Run and edit a macro","Understand VBA structure","Write a simple macro from scratch","Assign a macro to a button","Use InputBox and MsgBox",
+    "Calculated fields","Calculated items","Show values as %","Multiple consolidation ranges","Power Pivot intro","DAX basics",
+    "Allow only certain values","Create a dropdown list","Dynamic dropdown with OFFSET","Dependent dropdowns","Custom error messages","Protect sheets and workbooks",
+    "Personal budget tracker","Sales dashboard","Invoice template","HR employee tracker","Project timeline (Gantt chart)","KPI scorecard"
+  ]}
+];
+
+const POWERBI = [
+  { label:"Course 1 — Preparing Data with Excel", desc:"Excel fundamentals through final project — 4 modules", lessons:[
+    "Excel fundamentals","Formulas and functions","Preparing data for analysis using functions","Final project and assessment: Preparing data for analysis"
+  ]},
+  { label:"Course 2 — Harnessing the Power of Data", desc:"Data analysis in business through final project — 3 modules", lessons:[
+    "Data analysis in business","The right tools for the job","Final project and assessment: Harnessing the power of data"
+  ]},
+  { label:"Course 3 — Extract, Transform and Load", desc:"Data sources through graded assessment — 4 modules", lessons:[
+    "Data Sources in Power BI","Transforming Data in Power BI","Advanced ETL in Power BI","Graded Assessment and Course wrap up"
+  ]},
+  { label:"Course 4 — Data Modeling in Power BI", desc:"Concepts for modeling through final project — 4 modules", lessons:[
+    "Concepts for data modeling","Using Data Analysis Expressions (DAX) in Power BI","Optimize a model for performance in Power BI","Final project and assessment: Modeling data in Power BI"
+  ]},
+  { label:"Course 5 — Data Analysis and Visualization", desc:"Creating reports through final project — 5 modules", lessons:[
+    "Creating Reports","Navigation and Accessibility","Bringing Data to the User","Identifying Patterns and Trends","Final project and assessment: Data Analysis and Visualization"
+  ]},
+  { label:"Course 6 — Creative Designing in Power BI", desc:"Visualization and design through final project — 4 modules", lessons:[
+    "Visualization and Design","Designing Powerful Report Pages","Dashboard Design and Storytelling","Final project and assessment: Creative Design in Power BI"
+  ]},
+  { label:"Course 7 — Deploy and Maintain Assets", desc:"Enterprise deployment through capstone — 4 modules", lessons:[
+    "Power BI in enterprise","Deploying assets","Security and monitoring","Capstone project"
+  ]},
+  { label:"Course 8 — PL-300 Exam Preparation", desc:"Preparing data through practice exam — 5 modules", lessons:[
+    "Preparing Data","Modeling Data","Visualize and analyze data","Deploy and maintain assets","Practice Exam"
+  ]}
+];
+
+/* ══ STORAGE ══════════════════════════════════════════════ */
+const LS = {
+  dutch:  "st_dutch_v1",
+  excel:  "st_excel_v1",
+  pbi:    "st_pbi_v1",
+  days:   "st_days_v1"
+};
+function load(k){ try{ return JSON.parse(localStorage.getItem(LS[k]))||{}; }catch{ return {}; } }
+function save(k,v){ try{ localStorage.setItem(LS[k],JSON.stringify(v)); }catch{} }
+
+let dutch = load('dutch');
+let excel = load('excel');
+let pbi   = load('pbi');
+let days  = load('days');
+
+/* ══ HELPERS ═════════════════════════════════════════════ */
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DNAMES  = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+function dateKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayKey(){ return dateKey(new Date()); }
+function getMondayOf(d){ const r=new Date(d); r.setHours(0,0,0,0); const dow=r.getDay(); r.setDate(r.getDate()-(dow===0?6:dow-1)); return r; }
+function addDays(d,n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
+
+function chkSVG(){ return `<svg class="chk-svg" viewBox="0 0 9 7" fill="none"><path d="M1 3L3.4 5.5L8 1" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
+
+/* ══ VIEW NAVIGATION ═════════════════════════════════════ */
+function goTo(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='home') updateHome();
+}
+
+/* ══ PROGRESS CALC ═══════════════════════════════════════ */
+function calcProgress(data, parts){
+  let total=0, done=0;
+  parts.forEach((p,pi)=>{
+    total+=p.lessons.length;
+    p.lessons.forEach((_,li)=>{ if(data[`${pi}-${li}`]) done++; });
+  });
+  return {total, done, pct: total ? Math.round(done/total*100) : 0};
+}
+
+/* ══ HOME ════════════════════════════════════════════════ */
+function updateHome(){
+  const d = calcProgress(dutch, DUTCH);
+  const e = calcProgress(excel, EXCEL);
+  const p = calcProgress(pbi,   POWERBI);
+  const allDone  = d.done + e.done + p.done;
+  const allTotal = d.total + e.total + p.total;
+  const allPct   = allTotal ? Math.round(allDone/allTotal*100) : 0;
+
+  setEl('home-overall-pct',   allPct+'%');
+  setEl('home-overall-count', `${allDone} of ${allTotal} lessons`);
+  setBar('home-overall-bar',  allPct);
+  setEl('home-dutch-pct',     d.pct+'%');
+  setEl('home-dutch-count',   `${d.done} of ${d.total} lessons`);
+  setBar('home-dutch-bar',    d.pct);
+  setEl('home-excel-pct',     e.pct+'%');
+  setEl('home-excel-count',   `${e.done} of ${e.total} lessons`);
+  setBar('home-excel-bar',    e.pct);
+  setEl('home-pbi-pct',       p.pct+'%');
+  setEl('home-pbi-count',     `${p.done} of ${p.total} modules`);
+  setBar('home-pbi-bar',      p.pct);
+  setBar('home-dutch-cardbar',  d.pct);
+  setEl('home-dutch-cardpct',   d.pct+'%');
+  setBar('home-excel-cardbar',  e.pct);
+  setEl('home-excel-cardpct',   e.pct+'%');
+  setBar('home-pbi-cardbar',    p.pct);
+  setEl('home-pbi-cardpct',     p.pct+'%');
+}
+function setEl(id,v){ const el=document.getElementById(id); if(el) el.textContent=v; }
+function setBar(id,v){ const el=document.getElementById(id); if(el) el.style.width=v+'%'; }
+
+/* ══ WEEKLY STRIP ════════════════════════════════════════ */
+let weekOffset = 0;
+
+function renderWeek(){
+  days = load('days');
+  const now    = new Date();
+  const monday = addDays(getMondayOf(now), weekOffset*7);
+  const sunday = addDays(monday,6);
+  const tKey   = todayKey();
+  const isNow  = weekOffset === 0;
+
+  if(isNow){
+    document.getElementById('weekLabel').textContent = 'This week';
+  } else {
+    const mS = monday.getDate()+' '+MONTHS[monday.getMonth()];
+    const sS = sunday.getDate()+' '+MONTHS[sunday.getMonth()];
+    const yr = sunday.getFullYear();
+    const mYr = monday.getFullYear();
+    document.getElementById('weekLabel').textContent =
+      mYr !== yr ? `${mS} ${mYr} – ${sS} ${yr}` : `${mS} – ${sS} ${yr}`;
+  }
+
+  document.getElementById('todayBtn').className = isNow ? 'today-btn hidden' : 'today-btn';
+  document.getElementById('prevBtn').disabled = false;
+  document.getElementById('nextBtn').disabled = weekOffset >= 0;
+
+  const grid = document.getElementById('weekGrid');
+  grid.innerHTML = '';
+  let activeDays=0, totalLessons=0;
+
+  for(let i=0;i<7;i++){
+    const d   = addDays(monday,i);
+    const dk  = dateKey(d);
+    const cnt = days[dk]||0;
+    const isToday = dk===tKey;
+    if(cnt>0) activeDays++;
+    totalLessons+=cnt;
+
+    let pipCls='day-pip';
+    if(cnt>=3) pipCls+=' done';
+    else if(cnt>0) pipCls+=' partial';
+    if(isToday) pipCls+=' today-ring';
+
+    const col=document.createElement('div');
+    col.className='day-col';
+    col.innerHTML=
+      `<div class="day-name">${DNAMES[i]}</div>`+
+      `<div class="${pipCls}">${cnt>=3?'&#10003;':cnt>0?cnt:'&middot;'}</div>`+
+      `<div class="day-date${isToday?' is-today':''}">${isToday?'Today':d.getDate()+' '+MONTHS[d.getMonth()]}</div>`;
+    grid.appendChild(col);
+  }
+
+  document.getElementById('weekTally').innerHTML=
+    `<strong>${totalLessons}</strong> lesson${totalLessons!==1?'s':''} &middot; <strong>${activeDays}</strong> active day${activeDays!==1?'s':''}`;
+  const badge=document.getElementById('goalBadge');
+  const left=Math.max(0,5-activeDays);
+  if(activeDays>=5){ badge.className='goal-badge met'; badge.textContent='Goal met ✓'; }
+  else { badge.className='goal-badge unmet'; badge.textContent=isNow?`${left} day${left!==1?'s':''} to go`:`${activeDays} of 5 days`; }
+}
+
+function shiftWeek(dir){
+  if(dir>0 && weekOffset>=0) return;
+  weekOffset+=dir;
+  renderWeek();
+}
+function jumpToday(){ weekOffset=0; renderWeek(); }
+
+/* ══ BUILD TRACKER ═══════════════════════════════════════ */
+function buildTracker(trackerId, parts, data, colorClasses){
+  /* stats row */
+  const statsEl = document.getElementById(trackerId+'-stats');
+  statsEl.innerHTML='';
+  parts.forEach((p,pi)=>{
+    const total=p.lessons.length;
+    const done=p.lessons.filter((_,li)=>data[`${pi}-${li}`]).length;
+    const pct=Math.round(done/total*100);
+    const cc=colorClasses[pi];
+    const card=document.createElement('div');
+    card.className=`stat-card ${cc}`;
+    card.id=`${trackerId}-stat-${pi}`;
+    card.innerHTML=
+      `<div class="stat-label">${p.label.replace(/\s*—.*/,'').replace('Stage ','Stage ')}</div>`+
+      `<div class="stat-pct" id="${trackerId}-pct-${pi}">${pct}%</div>`+
+      `<div class="stat-count" id="${trackerId}-cnt-${pi}">${done} of ${total}</div>`+
+      `<div class="mini-bar"><div class="mini-bar-fill ${cc}" id="${trackerId}-bar-${pi}" style="width:${pct}%"></div></div>`;
+    statsEl.appendChild(card);
+  });
+
+  /* parts */
+  const partsEl = document.getElementById(trackerId+'-parts');
+  partsEl.innerHTML='';
+  parts.forEach((p,pi)=>{
+    const total=p.lessons.length;
+    const done=p.lessons.filter((_,li)=>data[`${pi}-${li}`]).length;
+    const pct=Math.round(done/total*100);
+
+    const wrap=document.createElement('div');
+    wrap.className='part-wrap';
+    wrap.setAttribute('data-part',pi);
+    wrap.innerHTML=
+      `<div class="part-head" onclick="togglePart(this)">
+        <div class="part-head-left">
+          <div class="part-num">${pi+1}</div>
+          <div><div class="part-name">${p.label}</div><div class="part-desc">${p.desc}</div></div>
+        </div>
+        <div class="part-head-right">
+          <div class="part-badge" id="${trackerId}-badge-${pi}">${pct}%</div>
+          <div class="chevron">&#9660;</div>
+        </div>
+      </div>
+      <div class="part-prog-bar"><div class="part-prog-fill" id="${trackerId}-fill-${pi}" style="width:${pct}%"></div></div>
+      <div class="lesson-list" id="${trackerId}-list-${pi}"></div>`;
+
+    const list=wrap.querySelector(`#${trackerId}-list-${pi}`);
+    p.lessons.forEach((name,li)=>{
+      const key=`${pi}-${li}`;
+      const checked=!!data[key];
+      const item=document.createElement('div');
+      item.className='lesson-item'+(checked?' done':'');
+      item.id=`${trackerId}-item-${key}`;
+      item.innerHTML=
+        `<div class="custom-cb${checked?' checked':''}" id="${trackerId}-cb-${key}">${chkSVG()}</div>`+
+        `<div class="lesson-num">${String(li+1).padStart(2,'0')}</div>`+
+        `<div class="lesson-name">${name}</div>`;
+      item.addEventListener('click',()=>toggleLesson(trackerId,pi,li));
+      list.appendChild(item);
+    });
+    partsEl.appendChild(wrap);
+  });
+}
+
+function togglePart(headEl){
+  const list=headEl.closest('.part-wrap').querySelector('.lesson-list');
+  const chv=headEl.querySelector('.chevron');
+  list.classList.toggle('open');
+  chv.className='chevron'+(list.classList.contains('open')?' open':'');
+}
+
+function toggleLesson(trackerId, pi, li){
+  const key=`${pi}-${li}`;
+  const data  = trackerId==='dutch' ? dutch : trackerId==='excel' ? excel : pbi;
+  const parts = trackerId==='dutch' ? DUTCH : trackerId==='excel' ? EXCEL : POWERBI;
+  const was=!!data[key];
+  data[key]=!was;
+  save(trackerId, data);
+
+  const item=document.getElementById(`${trackerId}-item-${key}`);
+  const cb=document.getElementById(`${trackerId}-cb-${key}`);
+  item.className='lesson-item'+(data[key]?' done':'');
+  cb.className='custom-cb'+(data[key]?' checked':'');
+  cb.innerHTML=chkSVG();
+
+  days=load('days');
+  const dk=todayKey();
+  days[dk]=Math.max(0,(days[dk]||0)+(data[key]?1:-1));
+  save('days',days);
+
+  updateTrackerStats(trackerId, parts, data);
+  updateHome();
+  renderWeek();
+}
+
+function resetTracker(trackerId){
+  if(!confirm(`Reset all ${trackerId} progress? This cannot be undone.`)) return;
+  if(trackerId==='dutch'){ dutch={}; save('dutch',dutch); }
+  else if(trackerId==='excel'){ excel={}; save('excel',excel); }
+  else { pbi={}; save('pbi',pbi); }
+  const parts = trackerId==='dutch' ? DUTCH : trackerId==='excel' ? EXCEL : POWERBI;
+  const data  = trackerId==='dutch' ? dutch : trackerId==='excel' ? excel : pbi;
+  document.querySelectorAll(`#${trackerId}-parts .lesson-item`).forEach(el=>el.className='lesson-item');
+  document.querySelectorAll(`#${trackerId}-parts .custom-cb`).forEach(el=>{ el.className='custom-cb'; el.innerHTML=chkSVG(); });
+  updateTrackerStats(trackerId, parts, data);
+  updateHome();
+}
+
+function updateTrackerStats(trackerId, parts, data){
+  parts.forEach((p,pi)=>{
+    const total=p.lessons.length;
+    const done=p.lessons.filter((_,li)=>data[`${pi}-${li}`]).length;
+    const pct=Math.round(done/total*100);
+    setEl(`${trackerId}-pct-${pi}`, pct+'%');
+    setEl(`${trackerId}-cnt-${pi}`, `${done} of ${total}`);
+    setBar(`${trackerId}-bar-${pi}`, pct);
+    setEl(`${trackerId}-badge-${pi}`, pct+'%');
+    setBar(`${trackerId}-fill-${pi}`, pct);
+  });
+}
+
+/* ══ INIT ════════════════════════════════════════════════ */
+buildTracker('dutch', DUTCH,   dutch, ['c1','c2','c3']);
+buildTracker('excel', EXCEL,   excel, ['e1','e2','e3','e4']);
+buildTracker('pbi',   POWERBI, pbi,   ['b1','b2','b3','b4','b5','b6','b7','b8']);
+updateHome();
+renderWeek();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .catch(err => console.log('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>
